@@ -82,7 +82,8 @@ const fbApp = initializeApp(FB_CONFIG), auth = getAuth(fbApp), fs = getFirestore
 let role = null, uid = null, takes = [], paytonTakes = [], legacy = [], custom = [], listening = [], prefs = { line: 5500 };
 let unsubs = [];
 const COL = () => role === 'parent' ? 'parentTest' : 'practice';
-const mine = () => role === 'parent' ? takes : paytonTakes;
+let viewAs = false;
+const mine = () => role === 'parent' && !viewAs ? takes : paytonTakes;
 
 /* ---------- Recording ---------- */
 function pickMime(video) {
@@ -206,16 +207,16 @@ function takeWidget(host, task, hooks = {}) {
     tools.append(bm);
     if (role === 'payton') {
       const keep = h('label', { class: 'row small' }, '<input type="checkbox"> Keep this recording');
-      const share = h('label', { class: 'row small' }, '<input type="checkbox" disabled> Share with Mom');
+      const share = h('label', { class: 'row small' }, '<input type="checkbox" disabled> Point out to Mom');
       const ks = h('span', { class: 'muted small' });
       keep.firstChild.onchange = async e => {
         try {
-          if (e.target.checked) { ks.textContent = 'Saving...'; await keepAudio(c.id, c.blob, { label: task.label, key: task.key, group: task.group }); c.audioId = c.id; share.firstChild.disabled = false; ks.textContent = 'Kept privately.'; }
+          if (e.target.checked) { ks.textContent = 'Saving...'; await keepAudio(c.id, c.blob, { label: task.label, key: task.key, group: task.group }); c.audioId = c.id; share.firstChild.disabled = false; ks.textContent = 'Kept. You and Mom can play it.'; }
           else { await dropAudio(c.id); c.audioId = null; c.shared = false; share.firstChild.checked = false; share.firstChild.disabled = true; ks.textContent = 'Recording deleted.'; }
           await save();
         } catch (err) { e.target.checked = !e.target.checked; ks.textContent = 'That did not work. This recording may be too long to keep.'; }
       };
-      share.firstChild.onchange = async e => { c.shared = e.target.checked; try { await updateDoc(doc(fs, 'audio', c.id), { shared: c.shared }); await save(); ks.textContent = c.shared ? 'Mom can play this recording.' : 'Only you can play this recording.'; } catch (err) { ks.textContent = 'Sharing did not update.'; } };
+      share.firstChild.onchange = async e => { c.shared = e.target.checked; try { await updateDoc(doc(fs, 'audio', c.id), { shared: c.shared }); await save(); ks.textContent = c.shared ? 'Flagged for Mom.' : 'No longer flagged.'; } catch (err) { ks.textContent = 'Sharing did not update.'; } };
       tools.append(keep, share, ks);
     } else tools.append(h('span', { class: 'muted small' }, 'Test takes are not kept.'));
     res.append(tools);
@@ -462,7 +463,7 @@ let clip = null;
 function renderClips() {
   const v = $('#v-clips'); v.innerHTML = '';
   v.append(h('h1', {}, 'Recordings'));
-  v.append(h('div', { class: 'note' }, `<b>How your recordings are handled.</b> Every recording is analyzed on this device; nothing leaves your phone while it is analyzed. A recording is saved only if you tap <b>Keep</b>. Kept recordings are stored in this app's private Firebase database, and only you can play them. Mom can play one only after you tap <b>Share with Mom</b> on it. You can unshare or delete any kept recording below. Mom's account can see practice summaries (dates, which items, your ratings and the app's measurements), but not your recordings unless you share them.`));
+  v.append(h('div', { class: 'note' }, `<b>How your recordings are handled.</b> Every recording is analyzed on this device; nothing leaves your phone while it is analyzed. A recording is saved only if you tap <b>Keep</b>. Kept recordings are stored in this app's private Firebase database. <b>Mom's account has full access:</b> she can see all of your practice (dates, items, your ratings and the app's measurements) and can play or delete any recording you keep. <b>Point out to Mom</b> flags a recording you especially want her to hear. Recordings you don't keep are never stored, so no one, including Mom, can play them later.`));
   const rev = h('div', { class: 'box' });
   rev.innerHTML = `<h2>Review my own clip</h2><p class="muted">Upload a live hit, stand-up, voiceover or rehearsal. It is never graded against a practice card, and the app does not assume how many S sounds it has.</p>
     <input type="file" accept="audio/*,video/*" aria-label="Choose a clip"><div data-a="w" class="muted small"></div><div data-a="clip"></div>`;
@@ -473,7 +474,7 @@ function renderClips() {
     catch (err) { w.textContent = 'That file could not be opened. Try an MP4, MOV, M4A, MP3 or WAV file.'; }
   };
   if (role === 'payton') v.append(keptList());
-  else { v.append(h('div', { class: 'box' }, '<h2>Recordings Payton shared</h2><div data-a="sh" class="list muted">Loading...</div>')); sharedList(v.querySelector('[data-a="sh"]')); }
+  else v.append(keptList());
 }
 function renderClip(host) {
   const c = clip; host.innerHTML = '';
@@ -509,21 +510,21 @@ function renderClip(host) {
     res.append(mk);
     if (role === 'payton') {
       const keep = h('div', { class: 'row' }, `<label class="row small"><input type="checkbox"> Keep this selection (up to 30 seconds)</label><span class="muted small"></span>`);
-      keep.querySelector('input').onchange = async e => { const s = keep.querySelector('span'); if (!e.target.checked) return; if (c.b - c.a > 30.5) { e.target.checked = false; s.textContent = 'Shorten the selection to 30 seconds or less to keep it.'; return; } try { s.textContent = 'Saving...'; await keepAudio(id, encodeWav(c.x, c.sr, c.a, c.b), { label: recd.label, key: 'clip', group: 'clip' }); await updateDoc(doc(fs, 'practice', id), { audioId: id }); s.textContent = 'Kept privately. Share it from the list below.'; e.target.disabled = true; } catch (err) { e.target.checked = false; s.textContent = 'That did not save.'; } };
+      keep.querySelector('input').onchange = async e => { const s = keep.querySelector('span'); if (!e.target.checked) return; if (c.b - c.a > 30.5) { e.target.checked = false; s.textContent = 'Shorten the selection to 30 seconds or less to keep it.'; return; } try { s.textContent = 'Saving...'; await keepAudio(id, encodeWav(c.x, c.sr, c.a, c.b), { label: recd.label, key: 'clip', group: 'clip' }); await updateDoc(doc(fs, 'practice', id), { audioId: id }); s.textContent = 'Kept. You and Mom can play it from the list below.'; e.target.disabled = true; } catch (err) { e.target.checked = false; s.textContent = 'That did not save.'; } };
       res.append(keep);
     }
   };
 }
 function keptList() {
-  const box = h('div', { class: 'box' }, '<h2>My kept recordings</h2><div class="list" data-a="l"></div>');
+  const box = h('div', { class: 'box' }, `<h2>${role === 'parent' ? "Payton's kept recordings" : 'My kept recordings'}</h2><div class="list" data-a="l"></div>`);
   const l = box.querySelector('[data-a="l"]');
   const kept = paytonTakes.filter(t => t.audioId).sort((a, b) => b.t - a.t);
-  if (!kept.length) { l.innerHTML = '<p class="muted">Nothing kept yet. Recordings are only saved when you tap Keep.</p>'; return box; }
+  if (!kept.length) { l.innerHTML = `<p class="muted">${role === 'parent' ? 'Payton has not kept any recordings yet.' : 'Nothing kept yet. Recordings are only saved when you tap Keep.'}</p>`; return box; }
   kept.forEach(t => {
-    const row = h('div', {}, `<span class="grow">${esc(t.label)} <span class="muted small">${fmtDate(t.t)}${t.bookmark ? ' &middot; bookmarked' : ''}</span></span><button data-a="p">Play</button><label class="row small"><input type="checkbox" ${t.shared ? 'checked' : ''}> Shared with Mom</label><button data-a="d">Delete</button><span class="muted small" data-a="s"></span>`);
+    const row = h('div', {}, `<span class="grow">${esc(t.label)} <span class="muted small">${fmtDate(t.t)}${t.bookmark ? ' &middot; bookmarked' : ''}${role === 'parent' && t.shared ? ' &middot; <b>Payton pointed this out to you</b>' : ''}</span></span><button data-a="p">Play</button><label ${role === 'parent' ? 'hidden' : ''} class="row small"><input type="checkbox" ${t.shared ? 'checked' : ''}> Pointed out to Mom</label><button data-a="d">Delete</button><span class="muted small" data-a="s"></span>`);
     const s = row.querySelector('[data-a="s"]');
     row.querySelector('[data-a="p"]').onclick = async () => { s.textContent = 'Loading...'; try { const b = await loadAudio(t.audioId); const a = document.createElement(b.type.startsWith('video') ? 'video' : 'audio'); a.controls = true; a.playsInline = true; a.src = URL.createObjectURL(b); row.append(a); a.play().catch(() => { }); s.textContent = ''; } catch (e) { s.textContent = 'Could not load.'; } };
-    row.querySelector('input').onchange = async e => { try { await updateDoc(doc(fs, 'audio', t.audioId), { shared: e.target.checked }); await updateDoc(doc(fs, 'practice', String(t.t)), { shared: e.target.checked }); s.textContent = e.target.checked ? 'Mom can play this.' : 'Only you can play this.'; } catch (err) { s.textContent = 'Did not update.'; } };
+    row.querySelector('input').onchange = async e => { try { await updateDoc(doc(fs, 'audio', t.audioId), { shared: e.target.checked }); await updateDoc(doc(fs, 'practice', String(t.t)), { shared: e.target.checked }); s.textContent = e.target.checked ? 'Flagged for Mom.' : 'No longer flagged.'; } catch (err) { s.textContent = 'Did not update.'; } };
     let armed = false; const del = row.querySelector('[data-a="d"]');
     del.onclick = async () => { if (!armed) { armed = true; del.textContent = 'Tap again to delete for good'; return; } try { await dropAudio(t.audioId); await updateDoc(doc(fs, 'practice', String(t.t)), { audioId: null, shared: false }); s.textContent = 'Deleted.'; } catch (e) { s.textContent = 'Could not delete.'; } };
     l.append(row);
@@ -571,8 +572,8 @@ function renderProgress() {
   const bp = h('div', { class: 'box' }, '<h2>First take vs. recent <span class="src">(Payton\'s recordings)</span></h2>');
   const base = T.filter(t => t.key === 'base:sioux' && t.audioId).sort((a, b) => a.t - b.t)[0];
   const recent = T.filter(t => t.group === 'sioux' && t.audioId && t.kind !== 'baseline').sort((a, b) => b.t - a.t)[0];
-  const ok = base && recent && (role === 'payton' || (base.shared && recent.shared));
-  if (!ok) bp.append(h('p', { class: 'muted' }, role === 'parent' ? 'This appears when Payton keeps and shares both her first "Sioux City" take and a recent one.' : 'Keep your first "Sioux City" take and a recent one to compare them here.'));
+  const ok = base && recent;
+  if (!ok) bp.append(h('p', { class: 'muted' }, role === 'parent' ? 'This appears when Payton keeps both her first "Sioux City" take and a recent one.' : 'Keep your first "Sioux City" take and a recent one to compare them here.'));
   else { const r = h('div', { class: 'row' }); [['First take', base], ['Recent', recent]].forEach(([l, t]) => { const b = h('button', {}, `Play ${l} (${fmtDate(t.t)})`); b.onclick = async () => { try { const bl = await loadAudio(t.audioId); const a = new Audio(URL.createObjectURL(bl)); a.play(); } catch (e) { b.textContent = 'Not available'; } }; r.append(b); }); bp.append(r); }
   v.append(bp);
   // Earlier method
@@ -602,7 +603,8 @@ onAuthStateChanged(auth, async u => {
   if (!role) { await signOut(auth); $('#gerr').textContent = 'This app is private. That Google account does not have access.'; return; }
   uid = u.uid;
   $('#gate').hidden = true; $('#app').hidden = false; $('#tabs').hidden = false; $('#testbar').hidden = role !== 'parent';
-  $('#who').innerHTML = `<span>${role === 'parent' ? 'Parent view' : 'Signed in as Payton'}</span><button id="out">Sign out</button>`;
+  $('#who').innerHTML = `<span>${role === 'parent' ? 'Parent view (full access)' : 'Signed in as Payton'}</span>${role === 'parent' ? '<button id="vas" aria-pressed="false">See Payton\'s screens</button>' : ''}<button id="out">Sign out</button>`;
+  if (role === 'parent') $('#vas').onclick = () => { viewAs = !viewAs; $('#vas').setAttribute('aria-pressed', viewAs); $('#vas').textContent = viewAs ? "Back to my test view" : "See Payton's screens"; $('#testbar').textContent = viewAs ? "You are seeing Payton's progress, cards and recommendations as she sees them. Anything you record still goes to your separate test area." : "Test mode: you are signed in as the parent account. Anything you record here is saved to a separate test area and never appears in Payton's history."; route(); };
   $('#out').onclick = () => signOut(auth);
   try { const p = await getDoc(doc(fs, 'prefs', uid)); if (p.exists()) prefs = { ...prefs, ...p.data() }; } catch (e) { }
   setLine();
