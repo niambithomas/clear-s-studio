@@ -9,9 +9,10 @@ const PAYTON_HASH = '56e015d5d893b58379033269664585eff02a25e92a8ddd0c33a3c28682a
 
 /* ---------- Content ---------- */
 // Footage and audio the lesson still needs. Set src when a reviewed asset exists.
-const DEMO = { src: null, captions: null, reviewedBy: null };
+const DEMO = { src: 'media/demo-s.mp4', captions: 'media/demo-s.vtt', sioux: 'media/demo-sioux.mp4', siouxCaptions: 'media/demo-sioux.vtt', reviewedBy: null };
+const DEMO_LABEL = 'AI-generated demonstration (Higgsfield). Shows mouth position only, with no usable sound. Not yet reviewed by a speech-language pathologist.';
 const DEMO_NEEDED = [
-  'A front-facing close-up (mouth and lower face, natural lighting) of one speaker producing: a held S (3 seconds), "see", "Sioux", and "Sioux City", each said twice at a natural pace.',
+  'A real speaker with sound saying "see", "Sioux" and "Sioux City", each twice at a natural pace. The current clips are silent mouth-position demonstrations of a held S.',
   'A matching side-view tongue cutaway for the same four items, showing tongue movement the camera cannot see.',
   'Captions (WebVTT) for every item, and a line naming the speech-language pathologist who recorded or reviewed the footage.',
   'Original footage or material licensed for this use. AI-generated video should not stand in as the demonstration.'
@@ -312,28 +313,34 @@ function renderLesson() {
   const body = $('#lbody'); body.innerHTML = '';
   [stepWatch, stepListen, stepTry, stepBuild, stepFree][lessonStep](body);
 }
-function demoPlayer(host) {
+function demoPlayer(host, src = DEMO.src, captions = DEMO.captions, title = '') {
   const p = h('div', { class: 'player' });
-  if (!DEMO.src) {
-    p.innerHTML = `<div class="screen"><div><b style="font-family:'Bodoni Moda',serif;font-size:22px">Awaiting demonstration</b><br>A speech-language pathologist's demonstration has not been added yet.</div></div>
-    <div class="row" style="margin-top:10px"><button disabled>Play</button><button disabled>Slow</button><button disabled>Loop</button><button disabled>Captions</button></div>`;
-    host.append(p, h('div', { class: 'await' }, `<b>Footage still needed for this lesson</b><ul>${DEMO_NEEDED.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`));
-    return;
+  if (title) p.append(h('div', { style: "font-family:'Bodoni Moda',serif;font-size:19px;margin-bottom:8px" }, esc(title)));
+  if (!src) {
+    p.innerHTML += `<div class="screen"><div><b style="font-family:'Bodoni Moda',serif;font-size:22px">Awaiting demonstration</b></div></div>`;
+    host.append(p); return;
   }
-  p.innerHTML = `<video playsinline preload="auto" crossorigin="anonymous"><source src="${esc(DEMO.src)}">${DEMO.captions ? `<track kind="captions" srclang="en" label="English" src="${esc(DEMO.captions)}" default>` : ''}</video>
-   <div class="row" style="margin-top:10px"><button data-a="play">Play</button><button data-a="slow">Speed 1x</button><button data-a="loop" aria-pressed="false">Loop</button><button data-a="cc" aria-pressed="true">Captions on</button></div>
-   <div class="small" style="margin-top:6px">${DEMO.reviewedBy ? 'Reviewed by ' + esc(DEMO.reviewedBy) : ''}</div>`;
-  const v = p.querySelector('video'), q = s => p.querySelector(`[data-a="${s}"]`); let speeds = [1, .75, .5], si = 0;
-  q('play').onclick = () => v.paused ? v.play() : v.pause();
+  const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.preload = 'auto'; v.src = src; v.setAttribute('aria-label', title || 'Demonstration video');
+  if (captions) { const t = document.createElement('track'); t.kind = 'captions'; t.srclang = 'en'; t.label = 'English'; t.src = captions; t.default = true; v.append(t); }
+  const ctl = h('div', { class: 'row', style: 'margin-top:10px' }, '<button data-a="play">Play</button><button data-a="slow">Speed 1x</button><button data-a="loop" aria-pressed="false">Loop</button><button data-a="cc" aria-pressed="true">Captions on</button>');
+  p.append(v, ctl, h('div', { class: 'small', style: 'margin-top:6px;color:#ffc9e0' }, esc(DEMO.reviewedBy ? 'Reviewed by ' + DEMO.reviewedBy : DEMO_LABEL)));
+  const q = s => ctl.querySelector(`[data-a="${s}"]`); const speeds = [1, .75, .5]; let si = 0;
+  q('play').onclick = () => { v.paused ? v.play().catch(() => { }) : v.pause(); };
+  v.onplay = () => q('play').textContent = 'Pause'; v.onpause = () => q('play').textContent = 'Play';
   q('slow').onclick = () => { si = (si + 1) % 3; v.playbackRate = speeds[si]; q('slow').textContent = 'Speed ' + speeds[si] + 'x'; };
   q('loop').onclick = () => { v.loop = !v.loop; q('loop').setAttribute('aria-pressed', v.loop); };
-  q('cc').onclick = () => { const t = v.textTracks[0]; if (!t) return; t.mode = t.mode === 'showing' ? 'hidden' : 'showing'; q('cc').textContent = t.mode === 'showing' ? 'Captions on' : 'Captions off'; };
+  q('cc').onclick = () => { const t = v.textTracks[0]; if (!t) return; t.mode = t.mode === 'showing' ? 'hidden' : 'showing'; q('cc').textContent = t.mode === 'showing' ? 'Captions on' : 'Captions off'; q('cc').setAttribute('aria-pressed', t.mode === 'showing'); };
+  setTimeout(() => { const t = v.textTracks[0]; if (t) t.mode = 'showing'; }, 0);
   host.append(p);
+  return v;
 }
 function stepWatch(b) {
   if (!baselineTakes().length) b.append(h('div', { class: 'note' }, 'Tip: record your first take on the Today tab before watching the model, so your starting point is your own.'));
   b.append(h('h2', {}, 'Watch and listen'), h('p', {}, 'A close-up of S, then "see", "Sioux" and "Sioux City", paired with a cutaway of the tongue movement the camera cannot show.'));
-  demoPlayer(b);
+  demoPlayer(b, DEMO.src, DEMO.captions, 'A plain S: lips spread');
+  b.append(h('div', { style: 'height:12px' }));
+  demoPlayer(b, DEMO.sioux, DEMO.siouxCaptions, 'Before OO, as in "Sioux": lips round early');
+  b.append(h('div', { class: 'await' }, `<b>Still needed for this lesson</b><ul>${DEMO_NEEDED.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`));
   const d = h('div', { class: 'box' }); diagrams(d); b.append(d);
   markLessonDay();
 }
@@ -351,10 +358,10 @@ function stepListen(b) {
 }
 function stepTry(b) {
   b.append(h('h2', {}, 'Try it'), h('div', { class: 'prompter' }, '<div class="lbl">SAY</div><div class="lines">Sioux City</div>'));
-  const pm = h('button', {}, 'Play model'); pm.disabled = !DEMO.src;
-  const mv = document.createElement('video'); mv.playsInline = true; mv.hidden = true; if (DEMO.src) mv.src = DEMO.src;
+  const pm = h('button', {}, 'Play model'); pm.disabled = !DEMO.sioux;
+  const mv = document.createElement('video'); mv.playsInline = true; mv.muted = true; mv.hidden = true; if (DEMO.sioux) mv.src = DEMO.sioux;
   pm.onclick = () => { b.querySelectorAll('.take audio,.take video').forEach(m => m.pause()); mv.hidden = false; mv.currentTime = 0; mv.play().catch(() => { }); };
-  b.append(h('div', { class: 'row' }), mv, h('p', { class: 'muted small' }, DEMO.src ? 'Switch any time: Play model, then play your take below.' : 'Play model is waiting for the reviewed demonstration. Your own takes work now.'));
+  b.append(h('div', { class: 'row' }), mv, h('p', { class: 'muted small' }, DEMO.sioux ? 'Switch any time: Play model (silent, mouth position before OO), then play your take below. ' + DEMO_LABEL : 'Play model is waiting for a demonstration. Your own takes work now.'));
   b.querySelector('.row:last-of-type') ; b.children[b.children.length - 3].append(pm);
   takeWidget(b, { key: 'lesson:try', group: 'sioux', kind: 'lesson', label: 'Sioux City (lesson)', expected: 2 }, { onTake: () => { mv.pause(); } });
 }
