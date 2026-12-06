@@ -10,9 +10,22 @@ const PAYTON_HASH = '56e015d5d893b58379033269664585eff02a25e92a8ddd0c33a3c28682a
 /* ---------- Content ---------- */
 // Footage and audio the lesson still needs. Set src when a reviewed asset exists.
 const DEMO = { src: 'media/demo-s.mp4', captions: 'media/demo-s.vtt', sioux: 'media/demo-sioux.mp4', siouxCaptions: 'media/demo-sioux.vtt', reviewedBy: null };
+const MODEL = { sioux: 'media/model-sioux.m4a', siouxCity: 'media/model-sioux-city.m4a' };
+const MODEL_LABEL = 'Model recording. Not yet reviewed by a speech-language pathologist.';
+function modelAudio(src, title) {
+  const box = h('div', { class: 'box' }, `<div class="row" style="justify-content:space-between"><b>${esc(title)}</b><span class="tag">sound</span></div>`);
+  const a = new Audio(src); a.preload = 'auto'; try { a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { }
+  const row = h('div', { class: 'row', style: 'margin-top:8px' }, '<button class="primary" data-a="p">Play</button><button data-a="s">Speed 1x</button><button data-a="l" aria-pressed="false">Loop</button>');
+  const q = x => row.querySelector(`[data-a="${x}"]`); const sp = [1, .75, .5]; let i = 0;
+  q('p').onclick = () => { a.currentTime = 0; a.play().catch(() => { }); };
+  q('s').onclick = () => { i = (i + 1) % 3; a.playbackRate = sp[i]; q('s').textContent = 'Speed ' + sp[i] + 'x'; };
+  q('l').onclick = () => { a.loop = !a.loop; q('l').setAttribute('aria-pressed', a.loop); };
+  box.append(row, h('div', { class: 'muted small', style: 'margin-top:6px' }, MODEL_LABEL));
+  box.audio = a; return box;
+}
 const DEMO_LABEL = 'AI-generated demonstration (Higgsfield). Shows mouth position only, with no usable sound. Not yet reviewed by a speech-language pathologist.';
 const DEMO_NEEDED = [
-  'A real speaker with sound saying "see", "Sioux" and "Sioux City", each twice at a natural pace. The current clips are silent mouth-position demonstrations of a held S.',
+  'A recording of "see" to go with the "Sioux" and "Sioux City" recordings, and a clinician check of all three.',
   'A matching side-view tongue cutaway for the same four items, showing tongue movement the camera cannot see.',
   'Captions (WebVTT) for every item, and a line naming the speech-language pathologist who recorded or reviewed the footage.',
   'Original footage or material licensed for this use. AI-generated video should not stand in as the demonstration.'
@@ -337,6 +350,9 @@ function demoPlayer(host, src = DEMO.src, captions = DEMO.captions, title = '') 
 function stepWatch(b) {
   if (!baselineTakes().length) b.append(h('div', { class: 'note' }, 'Tip: record your first take on the Today tab before watching the model, so your starting point is your own.'));
   b.append(h('h2', {}, 'Watch and listen'), h('p', {}, 'A close-up of S, then "see", "Sioux" and "Sioux City", paired with a cutaway of the tongue movement the camera cannot show.'));
+  b.append(h('h3', {}, 'Hear it'));
+  b.append(modelAudio(MODEL.sioux, 'Sioux'), modelAudio(MODEL.siouxCity, 'Sioux City'));
+  b.append(h('h3', { style: 'margin-top:14px' }, 'See it'));
   demoPlayer(b, DEMO.src, DEMO.captions, 'A plain S: lips spread');
   b.append(h('div', { style: 'height:12px' }));
   demoPlayer(b, DEMO.sioux, DEMO.siouxCaptions, 'Before OO, as in "Sioux": lips round early');
@@ -360,8 +376,9 @@ function stepTry(b) {
   b.append(h('h2', {}, 'Try it'), h('div', { class: 'prompter' }, '<div class="lbl">SAY</div><div class="lines">Sioux City</div>'));
   const pm = h('button', {}, 'Play model'); pm.disabled = !DEMO.sioux;
   const mv = document.createElement('video'); mv.playsInline = true; mv.muted = true; mv.hidden = true; if (DEMO.sioux) mv.src = DEMO.sioux;
-  pm.onclick = () => { b.querySelectorAll('.take audio,.take video').forEach(m => m.pause()); mv.hidden = false; mv.currentTime = 0; mv.play().catch(() => { }); };
-  b.append(h('div', { class: 'row' }), mv, h('p', { class: 'muted small' }, DEMO.sioux ? 'Switch any time: Play model (silent, mouth position before OO), then play your take below. ' + DEMO_LABEL : 'Play model is waiting for a demonstration. Your own takes work now.'));
+  const ma = new Audio(MODEL.siouxCity); ma.preload = 'auto';
+  pm.onclick = () => { b.querySelectorAll('.take audio,.take video').forEach(m => m.pause()); mv.hidden = false; mv.currentTime = 0; mv.play().catch(() => { }); ma.currentTime = 0; ma.play().catch(() => { }); };
+  b.append(h('div', { class: 'row' }), mv, h('p', { class: 'muted small' }, DEMO.sioux ? 'Switch any time: Play model plays the "Sioux City" recording with the mouth-position video, then play your take below. ' + MODEL_LABEL : 'Play model is waiting for a demonstration. Your own takes work now.'));
   b.querySelector('.row:last-of-type') ; b.children[b.children.length - 3].append(pm);
   takeWidget(b, { key: 'lesson:try', group: 'sioux', kind: 'lesson', label: 'Sioux City (lesson)', expected: 2 }, { onTake: () => { mv.pause(); } });
 }
@@ -373,6 +390,7 @@ function stepBuild(b) {
   mk('Try again', () => { cueIdx++; renderLesson(); });
   mk('Make it easier', () => { buildLevel = Math.max(0, buildLevel - 1); renderLesson(); }, buildLevel === 0);
   mk('Move on', () => { if (buildLevel < BUILD.length - 1) { buildLevel++; renderLesson(); } else { lessonStep = 4; renderLesson(); } });
+  if (buildLevel < 2) b.append(modelAudio(buildLevel === 0 ? MODEL.sioux : MODEL.siouxCity, 'Hear the model first'));
   takeWidget(b, { key: 'lesson:build' + buildLevel, group: buildLevel === 2 ? 'lines' : 'sioux', kind: 'lesson', label: L.text, expected: L.expected });
   b.append(nav);
 }
