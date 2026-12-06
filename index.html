@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clear S Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: polished, encouraging, broadcast-professional.
+   IDEA: a TV studio prompter - each practice card reads like copy on a teleprompter, with an ON AIR tally light.
+   PICTURE: an animated side-view cutaway of the mouth showing where the tongue goes for a clear S.
+   COLOUR and TYPE: white studio ground, charcoal ink, tally-light red accent; Archivo headings, Source Sans body.
+   LAYOUT: tab bar (Learn, Practice, Progress); one calm column per view, picture first. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#1b1c1f,#ecebe8);--soft:light-dark(#5d6068,#a6a8ad);--line:light-dark(#e3e3e6,#2c2d31);--card:light-dark(#f6f6f7,#1b1c20);--red:light-dark(#d7262d,#ff5a5f);--ok:light-dark(#1f7a4d,#4fd08f);--warn:light-dark(#b25d00,#ffb14a);--skin:light-dark(#f1d2bd,#c9a08a);--cav:light-dark(#b9505e,#8a3843);--tongue:light-dark(#ec8a99,#e07a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800}h2{font-size:24px;font-weight:800}h3{font-size:18px;font-weight:600}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px);max-width:1040px;margin:0 auto}
+button,.btn{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+.muted{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tally{display:inline-flex;align-items:center;gap:8px;font:800 13px Archivo,sans-serif;letter-spacing:.02em;color:#fff;background:var(--red);padding:5px 10px;border-radius:6px}
+.tally i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.brand{font:800 20px Archivo,sans-serif;margin-right:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{text-decoration:none;color:var(--ink);padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+#who{font-size:14px;color:var(--soft);flex:1 1 60%}
+</style>
+<header class="top">
+  <span class="tally"><i></i>ON AIR</span>
+  <span class="brand">Clear S Studio</span>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#learn" data-v="learn">Learn</a>
+    <a href="#practice" data-v="practice">Practice</a>
+    <a href="#progress" data-v="progress">Progress</a>
+  </nav>
+  <div id="who">Connecting...</div>
+  <button id="out" hidden style="min-height:36px;padding:0 12px;font-size:14px">Sign out</button>
+</header>
+<style>
+#gate{max-width:560px;margin:8vh auto;text-align:center}
+#gate p{color:var(--soft)}
+#gerr{color:var(--red);font-weight:600}
+</style>
+<section class="band" id="gate" hidden>
+  <h1>Clear S Studio</h1>
+  <p>Private speech practice. Sign in with your Google account to continue.</p>
+  <button class="primary" id="gin">Sign in with Google</button>
+  <p id="gerr" role="alert"></p>
+</section>
+
+<style>
+.learn{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.learn{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.views{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:520px){.views{grid-template-columns:minmax(0,1fr)}}
+.views svg{width:100%;height:auto;display:block;border-radius:14px;background:var(--card)}
+.cap{font-size:13px;color:var(--soft);text-align:center;margin-top:4px}
+.air{stroke:var(--red);stroke-width:4;fill:none;stroke-linecap:round;stroke-dasharray:10 9;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-38}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font:800 15px Archivo,sans-serif;display:grid;place-items:center}
+.note{background:var(--card);border-left:4px solid var(--red);padding:12px 14px;border-radius:8px;margin-top:8px}
+</style>
+<main id="app" hidden>
+<section class="band" id="v-learn" hidden>
+  <h1>Where the tongue goes for a clear S</h1>
+  <p class="muted">Compare a clear S with the two common lisps. Side view on the left, mirror view on the right.</p>
+  <div class="seg" role="group" aria-label="Sound to show">
+    <button data-m="clear" aria-pressed="true">Clear S</button>
+    <button data-m="frontal" aria-pressed="false">Frontal lisp</button>
+    <button data-m="lateral" aria-pressed="false">Lateral lisp</button>
+  </div>
+  <div class="learn">
+    <div>
+      <div class="views">
+        <div>
+          <svg viewBox="0 0 330 270" role="img" aria-label="Side view of the mouth" id="side">
+            <path d="M96,10 Q72,36 68,66 Q52,86 40,106 Q46,116 60,116 Q54,140 60,164 L92,166 L92,172 L60,173 Q54,196 62,222 Q72,256 130,268 L330,268 L330,10 Z" fill="var(--skin)"/>
+            <path d="M104,124 Q112,112 130,108 Q200,92 270,100 Q310,108 318,140 L318,268 L120,268 Q100,240 100,200 Z" fill="var(--cav)"/>
+            <path d="M102,124 Q110,114 128,110 Q200,94 268,100 Q300,106 312,124 Q318,140 308,152" fill="none" stroke="light-dark(#e7c7b3,#a98572)" stroke-width="7" stroke-linecap="round"/>
+            <path id="tg" fill="var(--tongue)" stroke="light-dark(#c25b6c,#b55466)" stroke-width="2"/>
+            <path d="M92,118 L104,120 L101,166 Q96,169 92,166 Z" fill="#fbfaf6" stroke="#9a948a" stroke-width="1.5"/>
+            <path d="M96,214 L107,214 L105,173 Q100,170 96,174 Z" fill="#fbfaf6" stroke="#9a948a" stroke-width="1.5"/>
+            <g id="airS"></g>
+            <circle cx="110" cy="117" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
+            <text x="120" y="88" font-size="13" font-family="Source Sans 3,sans-serif" fill="var(--ink)" font-weight="600">S spot (ridge)</text>
+            <path d="M122,92 L112,111" stroke="var(--ink)" stroke-width="1.5"/>
+          </svg>
+          <div class="cap">Side view</div>
+        </div>
+        <div>
+          <svg viewBox="0 0 240 170" role="img" aria-label="Mirror view of the mouth" id="front">
+            <ellipse cx="120" cy="85" rx="96" ry="56" fill="light-dark(#c9707c,#a85562)"/>
+            <ellipse cx="120" cy="85" rx="74" ry="36" fill="light-dark(#4a1a20,#2a0d11)"/>
+            <rect x="62" y="54" width="116" height="28" rx="6" fill="#fbfaf6"/>
+            <rect x="66" y="86" width="108" height="24" rx="6" fill="#f1eee7"/>
+            <g stroke="#cfc9bd" stroke-width="1.5"><path d="M91,56V82M106,56V82M120,56V82M134,56V82M149,56V82M93,88V110M107,88V110M120,88V110M133,88V110M147,88V110"/></g>
+            <ellipse id="ftongue" cx="120" cy="84" rx="28" ry="7" fill="var(--tongue)"/>
+            <g id="airF"></g>
+          </svg>
+          <div class="cap">Mirror view</div>
+        </div>
+      </div>
+      <div class="legend"><span style="--c:var(--tongue)">Tongue</span><span style="--c:#e9e5dc">Front teeth</span><span style="--c:var(--red)">Airflow</span><span style="--c:var(--ink)">S spot</span></div>
+      <div class="note" id="mnote"></div>
+      <p class="muted">A video demonstration will be added to this page.</p>
+    </div>
+    <div>
+      <h2>Find your clear S</h2>
+      <ol class="steps">
+        <li><b>Start from T.</b> Say "tee, tee, tee" lightly. Where your tongue tip taps, just behind your top front teeth, is your S spot.</li>
+        <li><b>Teeth almost closed.</b> Bring your teeth together with a small gap, and smile slightly.</li>
+        <li><b>Seal the sides.</b> Press the sides of your tongue against your top side teeth, like a butterfly's wings. This keeps air from leaking out the sides.</li>
+        <li><b>Lower the tip a hair.</b> Hold the tip just below the S spot without touching it, so a thin groove runs down the middle.</li>
+        <li><b>Aim the air.</b> Blow a thin stream down the center onto the edges of your front teeth: "t-sssss." Stretch it out.</li>
+        <li><b>Before OO, round early.</b> In words like Sioux, soon and soup, your lips push forward before the S even starts. That is normal. Keep the tongue in the same spot.</li>
+        <li><b>Mirror check.</b> No tongue should show between your teeth, and the air should come out the middle, not the corners.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+.levels{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+.levels button{flex:none;scroll-snap-align:start;text-align:left;min-width:150px;padding:10px 14px;height:auto}
+.levels button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.levels small{display:block;color:var(--soft);font-weight:400;font-size:13px}
+.prompter{background:#0f0f12;color:#f3f2ee;border-radius:16px;padding:clamp(18px,4vw,34px);margin:8px 0 16px}
+.prompter .lbl{font:800 13px Archivo,sans-serif;color:#ff6b6f;margin-bottom:8px}
+.prompter ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 26px;font:600 clamp(22px,4.2vw,34px)/1.25 Archivo,sans-serif}
+.prompter.sent ul{display:block}.prompter.sent li{margin-bottom:10px}
+.prompter b{color:#ff6b6f}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:640px){.how{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+.drop.on{border-color:var(--red)}
+input[type=file]{font-size:16px;max-width:100%}
+.result{margin-top:20px;display:none}
+.score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.score .big{font:800 clamp(44px,9vw,72px)/1 Archivo,sans-serif}
+.strip{position:relative;height:70px;background:var(--card);border-radius:10px;overflow:hidden;margin:12px 0 4px}
+.strip .env{position:absolute;bottom:0;background:light-dark(#c9cbd1,#3d3f45);width:.9%}
+.strip .sg{position:absolute;top:0;bottom:0;opacity:.85;border-radius:3px}
+.rows{display:grid;gap:6px;margin-top:10px}
+.row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:15px}
+.meter{position:relative;height:14px;background:var(--card);border-radius:7px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tag{font-weight:600;white-space:nowrap;text-align:right}
+video{width:100%;max-height:340px;border-radius:12px;background:#000;margin-top:10px}
+</style>
+<section class="band" id="v-practice" hidden>
+  <h1>Practice</h1>
+  <p class="muted" id="recline">Pick a card. Recommended next card is marked.</p>
+  <div class="levels" id="levels" role="group" aria-label="Practice cards"></div>
+  <div class="prompter" id="prompter"></div>
+  <style>
+  .live{background:var(--card);border-radius:16px;padding:16px;margin-bottom:18px}
+  .lgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:center}
+  @media(max-width:640px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+  .lab{font:800 clamp(34px,8vw,56px)/1 Archivo,sans-serif;min-height:1.1em}
+  .gbar{position:relative;height:22px;border-radius:11px;background:linear-gradient(90deg,var(--warn) 0,var(--warn) var(--t),var(--ok) var(--t));opacity:.35;margin:10px 0 2px}
+  .gwrap{position:relative}
+  .needle{position:absolute;top:-6px;width:6px;height:34px;border-radius:3px;background:var(--ink);left:0;transform:translateX(-3px);transition:left .08s linear}
+  .gscale{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+  #trace{width:100%;height:90px;display:block;border-radius:10px;background:var(--bg);margin-top:10px}
+  #cam{width:100%;border-radius:12px;background:#000;transform:scaleX(-1);max-height:300px;object-fit:cover}
+  .lbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .rec{color:var(--red);font-weight:600}
+  </style>
+  <div class="live" id="live">
+    <h3>Live hiss meter</h3>
+    <p class="muted" style="margin:0">Say S sounds and watch the needle. Past the line and green means clear. Turn on the mirror to check your tongue at the same time.</p>
+    <div class="lgrid">
+      <div>
+        <div class="lab" id="llab" aria-live="polite">Ready</div>
+        <div class="gwrap"><div class="gbar" id="gbar"></div><div class="needle" id="needle"></div></div>
+        <div class="gscale"><span>Low, slushy</span><span>Sharp, clear</span></div>
+        <canvas id="trace" aria-label="Last few seconds of S sounds"></canvas>
+      </div>
+      <video id="cam" muted playsinline autoplay hidden></video>
+    </div>
+    <div class="lbtn">
+      <button class="primary" id="lstart">Start live meter</button>
+      <button id="lrec" disabled>Record this card</button>
+      <button id="lstop" disabled>Stop</button>
+      <label><input type="checkbox" id="mir" checked> Mirror camera</label>
+      <span id="lstat" class="muted"></span>
+    </div>
+  </div>
+  <div class="how">
+    <div>
+      <h3>Record</h3>
+      <p>Read the card out loud, one item at a time, with a short pause between items. Use your phone's camera or voice memo app in a quiet room, about a foot from your mouth. Video is best, so you can check your tongue in the mirror view afterward.</p>
+    </div>
+    <div class="drop" id="drop">
+      <h3>Or upload a recording</h3>
+      <input type="file" id="file" accept="audio/*,video/*" aria-label="Choose a recording">
+      <p class="muted" id="status">Audio or video, up to about 60 seconds.</p>
+    </div>
+  </div>
+  <div class="result" id="result">
+    <div class="score"><span class="big" id="pct"></span><span id="sum"></span></div>
+    <div class="strip" id="strip" aria-label="Your recording, with each S sound marked"></div>
+    <p class="muted">Gray is your voice. <span style="color:var(--ok);font-weight:600">Green</span> marks a clear S, <span style="color:var(--warn);font-weight:600">orange</span> one that needs work.</p>
+    <h3>Each S sound</h3>
+    <p class="muted">The bar shows how sharp and high each S was. Past the black line counts as clear.</p>
+    <div class="rows" id="rows"></div>
+    <div class="note" id="coach"></div>
+    <div id="vidbox"></div>
+  </div>
+  <p class="muted" style="margin-top:22px">The scoring checks how sharp and strong each S sounds. It reliably catches a frontal lisp (soft, airy S) and is less reliable for a lateral lisp (slushy S), so trust your ear on those too.</p>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 20px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border-radius:12px;padding:14px}
+.stat b{display:block;font:800 clamp(26px,5vw,36px)/1.1 Archivo,sans-serif}
+.stat span{font-size:14px;color:var(--soft)}
+.fig{position:relative;min-height:240px;background:var(--card);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.set{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=range]{width:min(320px,100%);accent-color:var(--red)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<section class="band" id="v-progress" hidden>
+  <h1 id="ptitle">Progress</h1>
+  <div class="stats" id="stats"></div>
+  <h3>Score by day</h3>
+  <div class="fig"><svg id="chart" aria-label="Average score by day"></svg></div>
+  <h3 style="margin-top:22px">Cards</h3>
+  <table class="stack"><thead><tr><th>Card</th><th class="n">Sessions</th><th class="n">Last 3 avg</th><th>Status</th></tr></thead><tbody id="lvtab"></tbody></table>
+  <h3 style="margin-top:22px">Recent sessions</h3>
+  <table class="stack"><thead><tr><th>When</th><th>Card</th><th class="n">Clear S</th><th class="n">Score</th></tr></thead><tbody id="recent"></tbody></table>
+  <h3 style="margin-top:22px">Scoring strictness</h3>
+  <div class="set"><input type="range" id="thr" min="4500" max="7000" step="100" aria-label="Clear S threshold"><span id="thrv"></span></div>
+  <p class="muted">How high and sharp an S has to be to count as clear. 5,500 Hz is a good start for an adult woman's voice. Raise it as her S gets crisper.</p>
+</section>
+</main>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,setDoc,getDoc,collection,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const FB_CONFIG = {apiKey:"AIzaSyCcxdepVlT3fxxuSiFV55aaP_aFgAdNcCA",authDomain:"clear-s-studio.firebaseapp.com",projectId:"clear-s-studio",storageBucket:"clear-s-studio.firebasestorage.app",messagingSenderId:"1083621739241",appId:"1:1083621739241:web:0318c0f0a4b3fd8b7cfe78"};
+const PARENT_HASH='db6623a5289b30f0fc9bd80addfb8275bd2262d4270fc362e93e559bb4288f73';
+const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+{
+const LV=[
+ {id:'base',n:'Baseline',d:'Starting point',items:['sun','sit','sea','soap','sock','sell','sand','sign','A school bus got stuck in snow.','Police set up a stop near a crosswalk.','Sunny sky across a coastal town.','Sioux City set a record low.'],exp:23,sent:true},
+ {id:'l1',n:'1. Long S',d:'Hold it',items:['ssssss','ssssss','ssssss','ssssss','ssssss'],exp:5,minDur:.3,hint:'Hold each S for about 2 seconds.'},
+ {id:'l2',n:'2. Syllables',d:'S + vowel',items:['sa','see','so','sue','sigh'],exp:5},
+ {id:'l3',n:'3. S first',d:'Words',items:['sun','sit','sea','soap','sock','sell','sand','sign'],exp:8},
+ {id:'l4',n:'4. S last',d:'Words',items:['bus','yes','kiss','ice','race','nice','moss','mess'],exp:8},
+ {id:'l5',n:'5. S middle',d:'Words',items:['lesson','messy','racing','kissing','bossy','icy','tossing','dancing'],exp:8},
+ {id:'l6',n:'6. S blends',d:'Words',items:['stop','sky','snow','slow','smile','spot','swim','stay'],exp:8},
+ {id:'l7',n:'7. Phrases',d:'Two S each',items:['sit on a seat','a nice sunny day','slow and steady','sing a song','a messy desk'],exp:10,sent:true},
+ {id:'l8',n:'8. Anchor lines',d:'Sentences',items:['A school bus got stuck in snow.','Police set up a stop near a crosswalk.','Sunny sky across a coastal town.','Sioux City set a record low.'],exp:15,sent:true},
+ {id:'l9',n:'9. Sioux City',d:'S before OO',items:['sue','soon','soup','suit','swoop','Sioux','Sioux City'],exp:8,adj:-700,hint:'Your lips round early before OO. That is correct. Keep your tongue tip tucked behind your teeth.'}
+];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,uid=null,owner=false,logs=[],thr=5500,cur='base',local=[];
+const pad=n=>String(n).padStart(2,'0');
+const dayOf=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+
+/* ---------- Learn diagram ---------- */
+const TG={
+ clear:'M112,124 Q118,118 130,121 Q190,112 250,124 Q300,140 302,200 L298,268 L140,268 Q112,240 110,200 Q106,165 108,140 Q108,128 112,124 Z',
+ frontal:'M84,170 Q90,162 104,160 Q170,136 250,132 Q300,145 302,200 L298,268 L140,268 Q112,240 108,205 Q104,182 96,176 Q88,176 84,170 Z',
+ lateral:'M106,118 Q114,111 130,115 Q190,106 250,118 Q300,136 302,200 L298,268 L140,268 Q110,240 108,200 Q104,160 103,132 Q103,121 106,118 Z'};
+const AS={
+ clear:['M290,128 Q200,112 132,116 Q114,119 107,140 L99,169 L56,169'],
+ frontal:['M290,128 Q200,122 124,148 Q100,160 82,168 L52,168','M100,162 L58,150','M100,174 L58,188'],
+ lateral:['M290,130 Q230,120 170,134 Q150,150 158,176']};
+const NOTE={
+ clear:'<b>Clear S.</b> Tongue tip just under the ridge, teeth nearly closed, a thin stream of air down the center that hits the front teeth. In the mirror, no tongue shows.',
+ frontal:'<b>Frontal lisp.</b> The tongue tip slips forward between the teeth, so the air spreads out wide and the S sounds soft, like "th." In the mirror, you can see the tongue.',
+ lateral:'<b>Lateral lisp.</b> The tongue tip seals the ridge, so air has nowhere to go but out the sides. The S sounds wet or slushy. In the mirror, look for air at the corners of the mouth.'};
+function showMode(m){
+ document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ $('#tg').setAttribute('d',TG[m]);
+ $('#airS').innerHTML=AS[m].map(d=>'<path class="air" d="'+d+'"/>').join('')+(m==='lateral'?'<circle cx="158" cy="180" r="6" fill="var(--red)"/>':'');
+ $('#ftongue').style.display=m==='frontal'?'':'none';
+ const ring=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="var(--red)" stroke-width="3" opacity=".9"><animate attributeName="r" values="'+r+';'+(r+14)+'" dur="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.2s" repeatCount="indefinite"/></circle>';
+ $('#airF').innerHTML=m==='clear'?ring(120,84,4)+'<circle cx="120" cy="84" r="4" fill="var(--red)"/>':m==='frontal'?ring(120,84,14)+ring(98,84,8)+ring(142,84,8):ring(56,85,6)+ring(184,85,6)+'<circle cx="56" cy="85" r="4" fill="var(--red)"/><circle cx="184" cy="85" r="4" fill="var(--red)"/>';
+ $('#mnote').innerHTML=NOTE[m];
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>showMode(b.dataset.m)));
+showMode('clear');
+
+/* ---------- Views ---------- */
+function route(){
+ let v=(location.hash||'').slice(1);
+ if(!['learn','practice','progress'].includes(v)) v=owner?'progress':'learn';
+ ['learn','practice','progress'].forEach(k=>{$('#v-'+k).hidden=k!==v});
+ document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='progress') drawChart();
+}
+addEventListener('hashchange',route);
+
+/* ---------- Practice cards ---------- */
+const all=()=>db?logs:local;
+function lvStats(id){const s=all().filter(l=>l.lvl===id).sort((a,b)=>a.t-b.t);const l3=s.slice(-3);return{n:s.length,avg:l3.length?l3.reduce((a,b)=>a+b.score,0)/l3.length:null,ready:l3.length>=3&&l3.reduce((a,b)=>a+b.score,0)/3>=.8}}
+function recommended(){if(!lvStats('base').n)return'base';for(const L of LV.slice(1)){if(!lvStats(L.id).ready)return L.id}return'l9'}
+function renderLevels(){
+ const rec=recommended();
+ $('#levels').innerHTML=LV.map(L=>{const s=lvStats(L.id);return '<button data-l="'+L.id+'" aria-pressed="'+(L.id===cur)+'">'+esc(L.n)+'<small>'+(L.id===rec?'Recommended next':s.ready?'Passed':s.n?s.n+' session'+(s.n>1?'s':''):esc(L.d))+'</small></button>'}).join('');
+ document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.l;renderLevels();renderPrompter();setGauge()}));
+}
+function renderPrompter(){
+ const L=LV.find(l=>l.id===cur);
+ const p=$('#prompter');p.className='prompter'+(L.sent?' sent':'');
+ p.innerHTML='<div class="lbl">'+esc(L.n.toUpperCase())+' &middot; '+L.exp+' S SOUNDS</div><ul>'+L.items.map(i=>'<li>'+i.replace(/<\/?b>/g,'')+'</li>').join('')+'</ul>'+(L.hint?'<p style="margin:12px 0 0;color:#bdbcb7">'+esc(L.hint)+'</p>':'');
+ $('#result').style.display='none';
+}
+
+/* ---------- Audio analysis ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const pct=(a,p)=>{const s=Float64Array.from(a).sort();return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+async function decode(file){
+ const buf=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+ const ab=await new Promise((res,rej)=>{const p=ac.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej)});
+ try{ac.close()}catch(e){}
+ let x=ab.getChannelData(0);if(ab.numberOfChannels>1){const y=ab.getChannelData(1),m=new Float32Array(x.length);for(let i=0;i<x.length;i++)m[i]=(x[i]+y[i])/2;x=m}
+ return{x,sr:ab.sampleRate};
+}
+function analyze(x,sr,L){
+ const N=1024,H=512,win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+ const F=[],bin=sr/N,k1=Math.round(1000/bin),k3=Math.round(3000/bin),k12=Math.min(N/2,Math.round(12000/bin)),k0=Math.round(300/bin);
+ const re=new Float64Array(N),im=new Float64Array(N);
+ for(let s=0;s+N<=x.length;s+=H){let e=0,z=0;for(let i=0;i<N;i++){const v=x[s+i];e+=v*v;if(i&&(v>=0)!==(x[s+i-1]>=0))z++;re[i]=v*win[i];im[i]=0}
+  fft(re,im);let tot=0,hf=0,num=0,den=0;for(let k=k0;k<N/2;k++){const p=re[k]*re[k]+im[k]*im[k];tot+=p;if(k>=k3)hf+=p;if(k>=k1&&k<=k12){num+=p*k*bin;den+=p}}
+  F.push({rms:Math.sqrt(e/N),zhz:z/N*sr/2,hf:tot?hf/tot:0,cen:den?num/den:0})}
+ if(!F.length)return null;
+ const rms=F.map(f=>f.rms),floor=pct(rms,.1),loud=pct(rms,.98);
+ const isF=f=>f.rms>Math.max(floor*3,loud*.01)&&f.zhz>2500&&f.hf>.45;
+ const minF=Math.ceil((L.minDur||.05)*sr/H);let segs=[],a=-1,gap=0;
+ for(let i=0;i<=F.length;i++){const on=i<F.length&&isF(F[i]);if(on){if(a<0)a=i;gap=0}else if(a>=0){if(++gap>1||i===F.length){const b=i-gap;if(b-a+1>=minF)segs.push([a,b]);a=-1;gap=0}}}
+ segs=segs.map(([a,b])=>{let w=0,c=0,r=0;for(let i=a;i<=b;i++){const q=F[i].rms**2;w+=q;c+=q*F[i].cen;r+=F[i].rms}r/=(b-a+1);return{a,b,t:a*H/sr,dur:(b-a+1)*H/sr,cen:w?c/w:0,rel:20*Math.log10(r/loud)}});
+ let pick=segs;if(segs.length>L.exp)pick=[...segs].sort((p,q)=>q.dur*Math.pow(10,q.rel/20)-p.dur*Math.pow(10,p.rel/20)).slice(0,L.exp).sort((p,q)=>p.a-q.a);
+ const T_=thr+(L.adj||0);pick.forEach(s=>{s.kind=s.rel<-27?'soft':s.cen<T_?'low':'clear';s.ok=s.kind==='clear'});
+ const clear=pick.filter(s=>s.ok).length;
+ const env=[];const B=110,per=Math.max(1,Math.floor(F.length/B));for(let i=0;i<F.length;i+=per){let m=0;for(let j=i;j<Math.min(F.length,i+per);j++)m=Math.max(m,F[j].rms);env.push(m/loud)}
+ return{pick,clear,exp:L.exp,missed:Math.max(0,L.exp-pick.length),score:clear/L.exp,frames:F.length,H,sr,env,cen:pick.length?pick.reduce((a,b)=>a+b.cen,0)/pick.length:0};
+}
+function coachText(r){
+ if(r.score>=.8)return'<b>Broadcast-ready on this card.</b> Three sessions at 80% or higher unlocks the next card.';
+ const soft=r.pick.filter(s=>s.kind==='soft').length+r.missed,low=r.pick.filter(s=>s.kind==='low').length;
+ if(soft>=low)return'<b>Several S sounds came out soft or airy</b>, which is the frontal-lisp pattern. Watch your video for tongue showing between the teeth. Keep the teeth nearly closed and the tip tucked just under the ridge, then try the card again.';
+ return'<b>Several S sounds were low and slushy</b>, which can mean air is escaping out the sides. Press the sides of your tongue against your top side teeth and send the air straight down the middle.';
+}
+function showResult(r,file){
+ $('#result').style.display='block';
+ $('#pct').textContent=Math.round(r.score*100)+'%';
+ $('#sum').textContent=r.clear+' of '+r.exp+' S sounds clear'+(r.missed?' ('+r.missed+' not heard clearly enough to score)':'');
+ const T=r.frames;
+ $('#strip').innerHTML=r.env.map((v,i)=>'<div class="env" style="left:'+(i/r.env.length*100)+'%;height:'+Math.min(100,v*100).toFixed(1)+'%"></div>').join('')+r.pick.map(s=>'<div class="sg" style="left:'+(s.a/T*100)+'%;width:'+Math.max(.8,(s.b-s.a+1)/T*100)+'%;background:'+(s.ok?'var(--ok)':'var(--warn)')+'"></div>').join('');
+ const lo=2000,hi=10000,pos=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+ $('#rows').innerHTML=r.pick.map((s,i)=>'<div class="row"><span>S '+(i+1)+'</span><div class="meter"><i style="width:'+pos(s.cen).toFixed(1)+'%;background:'+(s.ok?'var(--ok)':'var(--warn)')+'"></i><u style="left:'+pos(thr+((LV.find(l=>l.id===cur)||{}).adj||0)).toFixed(1)+'%"></u></div><span class="tag" style="color:'+(s.ok?'var(--ok)':'var(--warn)')+'">'+(s.ok?'Clear':s.kind==='soft'?'Soft':'Slushy')+' '+(s.cen/1000).toFixed(1)+'k</span></div>').join('')||'<p class="muted">No S sounds were found. Try again closer to the phone.</p>';
+ $('#coach').innerHTML=coachText(r);
+ $('#vidbox').innerHTML='';
+ if(file&&file.type&&file.type.startsWith('video')){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(file);const h=document.createElement('h3');h.textContent='Mirror check';h.style.marginTop='18px';$('#vidbox').append(h,v)}
+}
+async function handle(file){
+ if(!file)return;const L=LV.find(l=>l.id===cur);
+ $('#status').textContent='Listening to your recording...';
+ try{
+  const {x,sr}=await decode(file);
+  if(x.length/sr>120){$('#status').textContent='That recording is over 2 minutes. Please trim it to just this card.';return}
+  const r=analyze(x,sr,L);if(!r){$('#status').textContent='That recording is too short.';return}
+  showResult(r,file);
+  $('#status').textContent=sr<22050?'Scored. This recording is low quality, so scores may run low.':'Scored and saved.';
+  const rec={t:Date.now(),day:dayOf(Date.now()),lvl:L.id,exp:r.exp,clear:r.clear,score:Math.round(r.score*1000)/1000,cen:Math.round(r.cen),thr,uid:uid||''};
+  if(db){try{await setDoc(doc(db,'log',String(rec.t)),rec)}catch(e){$('#status').textContent='Scored, but it could not be saved. Check that you have edit access.'}}
+  else{local.push(rec);refresh()}
+ }catch(e){$('#status').textContent='That file could not be read. Try an MP4, MOV, M4A, MP3 or WAV recording.'}
+}
+$('#file').addEventListener('change',e=>handle(e.target.files[0]));
+const dz=$('#drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');handle(e.dataTransfer.files[0])});
+
+/* ---------- Progress ---------- */
+function streak(){const days=new Set(all().map(l=>l.day));let n=0,d=new Date();if(!days.has(dayOf(d)))d.setDate(d.getDate()-1);while(days.has(dayOf(d))){n++;d.setDate(d.getDate()-1)}return n}
+function refresh(){
+ const L=all().slice().sort((a,b)=>a.t-b.t),wk=Date.now()-7*864e5;
+ const base=L.find(l=>l.lvl==='base'),last=L[L.length-1];
+ const passed=LV.slice(1).filter(v=>lvStats(v.id).ready).length;
+ const st=[[L.filter(l=>l.t>wk).length,'sessions this week'],[streak(),'day streak'],[last?Math.round(last.score*100)+'%':'-','latest score'],[base?Math.round(base.score*100)+'%':'-','baseline score']];
+ $('#stats').innerHTML=st.map(s=>'<div class="stat"><b>'+esc(s[0])+'</b><span>'+s[1]+'</span></div>').join('');
+ $('#lvtab').innerHTML=LV.map(v=>{const s=lvStats(v.id);return'<tr><td>'+esc(v.n)+'</td><td class="n">'+s.n+'</td><td class="n">'+(s.avg==null?'-':Math.round(s.avg*100)+'%')+'</td><td>'+(v.id==='base'?(s.n?'Done':'Not yet'):s.ready?'Passed':s.n?'Working on it':'Not started')+'</td></tr>'}).join('');
+ $('#recent').innerHTML=L.slice(-12).reverse().map(l=>{const d=new Date(l.t);return'<tr><td>'+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</td><td>'+esc((LV.find(v=>v.id===l.lvl)||{n:l.lvl}).n)+'</td><td class="n">'+esc(l.clear)+' of '+esc(l.exp)+'</td><td class="n">'+Math.round(l.score*100)+'%</td></tr>'}).join('')||'<tr><td colspan="4" class="muted">No sessions yet. The baseline card is the place to start.</td></tr>';
+ $('#ptitle').textContent=passed?'Progress: '+passed+' of '+(LV.length-1)+' cards passed':'Progress';
+ renderLevels();drawChart();
+}
+const svg=$('#chart');
+function drawChart(){
+ const W=svg.clientWidth,Hh=svg.clientHeight;if(!W)return;
+ const by={};all().forEach(l=>{(by[l.day]=by[l.day]||[]).push(l.score)});
+ const days=Object.keys(by).sort().slice(-30);
+ if(!days.length){svg.innerHTML='<text x="'+W/2+'" y="'+Hh/2+'" text-anchor="middle" fill="currentColor" opacity=".6" font-size="15">Scores will appear here after the first session.</text>';return}
+ const p={l:40,r:14,t:16,b:30},iw=W-p.l-p.r,ih=Hh-p.t-p.b;
+ const X=i=>p.l+(days.length===1?iw/2:i/(days.length-1)*iw),Y=v=>p.t+(1-v)*ih;
+ const pts=days.map((d,i)=>[X(i),Y(by[d].reduce((a,b)=>a+b,0)/by[d].length)]);
+ let g=[0,.5,.8,1].map(v=>'<line x1="'+p.l+'" x2="'+(W-p.r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" opacity="'+(v===.8?.45:.12)+'" '+(v===.8?'stroke-dasharray="4 4"':'')+'/><text x="'+(p.l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">'+v*100+'%</text>').join('');
+ g+='<polyline points="'+pts.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>'+pts.map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="var(--red)"/>').join('');
+ const lab=i=>{const [y,m,d]=days[i].split('-');return new Date(+y,m-1,+d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+ g+='<text x="'+X(0)+'" y="'+(Hh-8)+'" font-size="12" fill="currentColor" opacity=".6" text-anchor="'+(days.length===1?'middle':'start')+'">'+lab(0)+'</text>';
+ if(days.length>1&&W>380)g+='<text x="'+X(days.length-1)+'" y="'+(Hh-8)+'" font-size="12" fill="currentColor" opacity=".6" text-anchor="end">'+lab(days.length-1)+'</text>';
+ svg.innerHTML=g;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+const thrIn=$('#thr');
+function showThr(){thrIn.value=thr;$('#thrv').textContent=thr.toLocaleString()+' Hz'}
+thrIn.addEventListener('input',()=>{thr=+thrIn.value;showThr()});
+thrIn.addEventListener('change',async()=>{if(db){try{await setDoc(doc(db,'cfg','main'),{thr})}catch(e){}}});
+
+/* ---------- Live meter ---------- */
+let L_={};const tr=$('#trace'),tc=tr.getContext('2d'),hist=[];
+function setGauge(){$('#gbar').style.setProperty('--t',((thr+((LV.find(l=>l.id===cur)||{}).adj||0)-2000)/8000*100)+'%')}
+async function startLive(){
+ try{
+  const vid=$('#mir').checked;
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:vid?{facingMode:'user'}:false});
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;
+  ac.createMediaStreamSource(st).connect(an);
+  L_={st,ac,an,td:new Float32Array(2048),fd:new Float32Array(1024),rb:[],loud:.05,cen:0,on:true};
+  const cam=$('#cam');if(vid){cam.srcObject=st;cam.hidden=false}else cam.hidden=true;
+  $('#lstart').disabled=true;$('#lrec').disabled=false;$('#lstop').disabled=false;$('#lstat').textContent='Listening';
+  setGauge();loop();
+ }catch(e){$('#lstat').textContent='The microphone was blocked. Allow microphone access for this site in your browser settings, then try again.'}
+}
+function loop(){
+ if(!L_.on)return;const {an,td,fd,ac}=L_,sr=ac.sampleRate,bin=sr/2048;
+ an.getFloatTimeDomainData(td);an.getFloatFrequencyData(fd);
+ let e=0,z=0;for(let i=0;i<td.length;i++){e+=td[i]*td[i];if(i&&(td[i]>=0)!==(td[i-1]>=0))z++}
+ const rms=Math.sqrt(e/td.length),zhz=z/td.length*sr/2;
+ let tot=0,hf=0,num=0,den=0;const k0=Math.round(300/bin),k1=Math.round(1000/bin),k3=Math.round(3000/bin),k12=Math.min(1023,Math.round(12000/bin));
+ for(let k=k0;k<1024;k++){const p=Math.pow(10,fd[k]/10);tot+=p;if(k>=k3)hf+=p;if(k>=k1&&k<=k12){num+=p*k*bin;den+=p}}
+ L_.rb.push(rms);if(L_.rb.length>300)L_.rb.shift();L_.loud=Math.max(L_.loud*.9995,rms);
+ const floor=pct(L_.rb,.1),fr=rms>Math.max(floor*3,L_.loud*.01)&&zhz>2500&&tot&&hf/tot>.45;
+ let kind=null;
+ if(fr){const c=den?num/den:0;L_.cen=L_.cen?L_.cen*.6+c*.4:c;const rel=20*Math.log10(rms/L_.loud);const T_=thr+((LV.find(l=>l.id===cur)||{}).adj||0);kind=rel<-27?'soft':L_.cen<T_?'low':'clear';
+  $('#needle').style.left=Math.max(0,Math.min(100,(L_.cen-2000)/8000*100))+'%';
+  const lab=$('#llab');lab.textContent=kind==='clear'?'Clear':kind==='soft'?'Soft':'Slushy';lab.style.color=kind==='clear'?'var(--ok)':'var(--warn)';}
+ else{L_.cen=0}
+ hist.push({v:Math.min(1,rms/L_.loud),k:kind});if(hist.length>360)hist.shift();
+ drawTrace();requestAnimationFrame(loop);
+}
+function drawTrace(){
+ const W=tr.clientWidth,H=tr.clientHeight,d=devicePixelRatio||1;if(tr.width!==W*d){tr.width=W*d;tr.height=H*d}
+ tc.setTransform(d,0,0,d,0,0);tc.clearRect(0,0,W,H);const cs=getComputedStyle(document.documentElement);
+ const col={clear:cs.getPropertyValue('--ok'),soft:cs.getPropertyValue('--warn'),low:cs.getPropertyValue('--warn')},w=W/360;
+ hist.forEach((p,i)=>{const h=Math.max(1,p.v*H);tc.fillStyle=p.k?col[p.k]:'rgba(128,128,128,.45)';tc.fillRect(i*w,H-h,Math.max(1,w-.3),h)});
+}
+function recLive(){
+ if(!L_.st)return;const chunks=[];const mr=new MediaRecorder(new MediaStream(L_.st.getAudioTracks()));
+ mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ mr.onstop=()=>{const b=new Blob(chunks,{type:mr.mimeType||'audio/webm'});handle(new File([b],'live',{type:'audio/'+((mr.mimeType||'').includes('mp4')?'mp4':'webm')}));$('#lstat').textContent='Listening';$('#lrec').textContent='Record this card'};
+ mr.start();L_.mr=mr;$('#lstat').innerHTML='<span class="rec">Recording. Read the card, then tap Done.</span>';$('#lrec').textContent='Done';
+}
+$('#lstart').addEventListener('click',startLive);
+$('#lrec').addEventListener('click',()=>{if(L_.mr&&L_.mr.state==='recording'){L_.mr.stop();L_.mr=null}else recLive()});
+$('#lstop').addEventListener('click',()=>{if(L_.mr&&L_.mr.state==='recording')L_.mr.stop();L_.on=false;L_.st&&L_.st.getTracks().forEach(t=>t.stop());try{L_.ac.close()}catch(e){}$('#cam').hidden=true;$('#lstart').disabled=false;$('#lrec').disabled=true;$('#lstop').disabled=true;$('#lstat').textContent='Stopped';$('#llab').textContent='Ready';$('#llab').style.color=''});
+thrIn.addEventListener('input',setGauge);
+
+/* ---------- Connect ---------- */
+showThr();setGauge();renderLevels();renderPrompter();refresh();
+const fbApp=initializeApp(FB_CONFIG),auth=getAuth(fbApp),fs=getFirestore(fbApp);let unsub=null;
+$('#gin').addEventListener('click',async()=>{$('#gerr').textContent='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$('#gerr').textContent='Sign-in did not finish. Please try again.'}});
+$('#out').addEventListener('click',()=>signOut(auth));
+onAuthStateChanged(auth,async u=>{
+ if(unsub){unsub();unsub=null}
+ if(!u){db=null;$('#gate').hidden=false;$('#app').hidden=true;$('#out').hidden=true;$('#who').textContent='';return}
+ const em=(u.email||'').toLowerCase();
+ try{await getDoc(doc(fs,'cfg','main'))}catch(e){await signOut(auth);$('#gerr').textContent='This app is private. That Google account does not have access.';return}
+ db=fs;uid=u.uid;owner=(await sha(em))===PARENT_HASH;
+ $('#gate').hidden=true;$('#app').hidden=false;$('#out').hidden=false;
+ $('#who').textContent=owner?'Parent view: you see every session Payton saves.':'Signed in. Your sessions save automatically.';
+ try{const r=await getDoc(doc(fs,'cfg','main'));if(r.exists()&&r.data().thr){thr=+r.data().thr;showThr();setGauge()}}catch(e){}
+ unsub=onSnapshot(collection(fs,'log'),s=>{logs=s.docs.map(d=>d.data()).filter(l=>l&&l.t);refresh()},()=>{$('#who').textContent='Could not load saved sessions.'});
+ route();
+});
+}
+</script>
+</body>
+</html>
