@@ -78,7 +78,7 @@ export function analyzeSignal(x, sr, opts = {}) {
   if (loud < 0.003) return { ...base, outcome: 'unable', reason: 'quiet' };          // below about -50 dBFS
   const speechThr = Math.max(floor * 4, loud * 0.05);
   const speechSec = rms.filter(r => r > speechThr).length * H / sr;
-  if (speechSec < 0.25) return { ...base, outcome: 'unable', reason: 'nospeech' };
+  if (speechSec < 0.12) return { ...base, outcome: 'unable', reason: 'nospeech' };
   if (snrDb < 12) return { ...base, outcome: 'unable', reason: 'noise' };
 
   // Possible S-like hiss: energetic, noisy, mostly above 3 kHz.
@@ -97,27 +97,26 @@ export function analyzeSignal(x, sr, opts = {}) {
     return { t0: from + s * H / sr, t1: from + (e + 1) * H / sr + N / sr, sharp: Math.round(w ? c / w : 0), rel: Math.round(db(r) - db(loud)) };
   });
   const found = cands.length;
-  let outcome;
-  if (!found) return { ...base, outcome: 'unable', reason: 'notarget' };
-  if (expected == null) outcome = 'usable';
-  else outcome = found === expected ? 'usable' : 'partial';
+  // A playable take is always usable for replay, keeping and self-rating.
+  // Markers are optional replay points; their count never judges the take.
   return {
-    ...base, outcome, found, candidates: cands,
+    ...base, outcome: 'playable', found, candidates: cands,
     quiet: levelDb < -35,
-    sharp: Math.round(median(cands.map(c => c.sharp))),
-    rel: Math.round(median(cands.map(c => c.rel)))
+    sharp: found ? Math.round(median(cands.map(c => c.sharp))) : null,
+    rel: found ? Math.round(median(cands.map(c => c.rel))) : null
   };
 }
 
 export function outcomeMessage(r) {
   if (r.outcome === 'unable') {
-    const why = { quiet: 'The recording was silent or too quiet.', nospeech: 'Very little speech was detected.', noise: 'Background noise was too close to the level of your voice.', notarget: 'No reliable S-like sounds were detected.', short: 'The recording was too short.' }[r.reason] || '';
-    return { title: "I couldn't evaluate this take.", body: 'Check your microphone, then try again. ' + why };
+    const why = { quiet: 'The recording was silent or too quiet to review.', nospeech: 'Very little sound was detected.', noise: 'Background noise was too close to the level of your voice.', short: 'The recording was too short.', decode: 'This file could not be read.' }[r.reason] || '';
+    return { title: "I couldn't evaluate this take.", body: 'Check your microphone, then try again. ' + why, markers: '' };
   }
-  if (r.expected == null) return { title: `We found ${r.found} possible S sound${r.found === 1 ? '' : 's'} you can replay.`, body: r.quiet ? 'This recording was quiet, so some sounds may have been missed.' : '' };
-  if (r.outcome === 'usable') return { title: `This card contains ${r.expected} target sounds. We found ${r.found} possible S sounds you can replay.`, body: r.quiet ? 'This recording was quiet, so measurements are less reliable.' : '' };
-  if (r.found < r.expected) return { title: `This card contains ${r.expected} target sounds. We found ${r.found} possible S sounds you can replay.`, body: 'The others were not detected clearly enough to measure. That is not the same as a pronunciation error.' };
-  return { title: `This card contains ${r.expected} target sounds. We found ${r.found} possible S-like sounds you can replay.`, body: 'Some of these may be other sounds, such as breaths or the hiss in T or K.' };
+  return {
+    title: 'Your take is ready to replay.',
+    markers: r.found ? `${r.found} possible sound marker${r.found === 1 ? '' : 's'}` : 'No reliable markers found',
+    body: 'Markers are optional replay points. They do not show whether a sound was right.' + (r.quiet ? ' This recording was quiet.' : '')
+  };
 }
 
 // Encode a mono slice as 16-bit WAV for keeping a selection of a longer clip.
